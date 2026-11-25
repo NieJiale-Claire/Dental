@@ -1,0 +1,8 @@
+node_modules/
+data/
+.env
+*.log
+*.zip
+artifacts/
+miniprogram/project.private.config.json
+.DS_Store

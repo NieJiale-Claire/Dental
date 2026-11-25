@@ -1,0 +1,370 @@
+PRAGMA foreign_keys=ON;
+
+CREATE TABLE IF NOT EXISTS "患者" (
+  "患者ID" INTEGER PRIMARY KEY NOT NULL,
+  "姓名" VARCHAR(200) NOT NULL CHECK(length("姓名")<=200),
+  "出生日期" DATE NOT NULL,
+  "账单地址" VARCHAR(200) NOT NULL CHECK(length("账单地址")<=200),
+  "电话" VARCHAR(200) NOT NULL CHECK(length("电话")<=200),
+  "邮箱" VARCHAR(200) CHECK(length("邮箱")<=200),
+  "紧急联系人姓名" VARCHAR(200) NOT NULL CHECK(length("紧急联系人姓名")<=200),
+  "紧急联系电话" VARCHAR(40) NOT NULL CHECK(length("紧急联系电话")<=40)
+);
+
+CREATE TABLE IF NOT EXISTS "过敏症" (
+  "过敏症ID" INTEGER PRIMARY KEY NOT NULL,
+  "名称" VARCHAR(200) NOT NULL CHECK(length("名称")<=200)
+);
+
+CREATE TABLE IF NOT EXISTS "监护授权" (
+  "监护授权ID" INTEGER PRIMARY KEY NOT NULL,
+  "患者ID" INTEGER NOT NULL REFERENCES "患者"("患者ID") ON DELETE RESTRICT,
+  "关系说明" TEXT,
+  "有效开始" DATE,
+  "有效结束" DATE,
+  "可代理范围" TEXT,
+  "当前状态" VARCHAR(40) NOT NULL CHECK(length("当前状态")<=40),
+  "代理人姓名" VARCHAR(200) NOT NULL CHECK(length("代理人姓名")<=200),
+  "核验依据" TEXT NOT NULL,
+  CHECK("有效结束" IS NULL OR "有效开始" IS NULL OR "有效结束">"有效开始")
+);
+
+CREATE TABLE IF NOT EXISTS "账号" (
+  "账号ID" INTEGER PRIMARY KEY NOT NULL,
+  "员工ID" INTEGER REFERENCES "员工"("员工ID") ON DELETE RESTRICT,
+  "患者ID" INTEGER REFERENCES "患者"("患者ID") ON DELETE RESTRICT,
+  "登录名" VARCHAR(200) NOT NULL UNIQUE CHECK(length("登录名")<=200),
+  "凭据验证说明" TEXT,
+  "启用开始" DATE,
+  "启用结束" DATE,
+  "当前状态" VARCHAR(40) NOT NULL CHECK(length("当前状态")<=40),
+  "密码摘要" VARCHAR(255) CHECK(length("密码摘要")<=255),
+  CHECK((员工ID IS NOT NULL AND 患者ID IS NULL) OR (员工ID IS NULL AND 患者ID IS NOT NULL))
+);
+
+CREATE TABLE IF NOT EXISTS "员工" (
+  "员工ID" INTEGER PRIMARY KEY NOT NULL,
+  "工号" VARCHAR(200) NOT NULL UNIQUE CHECK(length("工号")<=200),
+  "姓名" VARCHAR(200) NOT NULL CHECK(length("姓名")<=200),
+  "出生日期" DATE NOT NULL,
+  "家庭住址" VARCHAR(200) NOT NULL CHECK(length("家庭住址")<=200),
+  "电话" VARCHAR(200) NOT NULL CHECK(length("电话")<=200),
+  "邮箱" VARCHAR(200) NOT NULL CHECK(length("邮箱")<=200)
+);
+
+CREATE TABLE IF NOT EXISTS "医生" (
+  "员工ID" INTEGER PRIMARY KEY NOT NULL REFERENCES "员工"("员工ID") ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS "资格" (
+  "资格ID" INTEGER PRIMARY KEY NOT NULL,
+  "名称" VARCHAR(200) NOT NULL CHECK(length("名称")<=200),
+  "专业类别" VARCHAR(200) CHECK(length("专业类别")<=200),
+  "有效开始" DATE,
+  "有效结束" DATE,
+  CHECK("有效结束" IS NULL OR "有效开始" IS NULL OR "有效结束">"有效开始")
+);
+
+CREATE TABLE IF NOT EXISTS "角色" (
+  "角色ID" INTEGER PRIMARY KEY NOT NULL,
+  "名称" VARCHAR(200) NOT NULL CHECK(length("名称")<=200),
+  "授权范围" TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS "访问授权" (
+  "访问授权ID" INTEGER PRIMARY KEY NOT NULL,
+  "账号ID" INTEGER NOT NULL REFERENCES "账号"("账号ID") ON DELETE RESTRICT,
+  "有效开始" TIMESTAMP,
+  "有效结束" TIMESTAMP,
+  "授权范围" TEXT,
+  "当前状态" VARCHAR(40) NOT NULL CHECK(length("当前状态")<=40),
+  CHECK("有效结束" IS NULL OR "有效开始" IS NULL OR "有效结束">"有效开始")
+);
+
+CREATE TABLE IF NOT EXISTS "诊所" (
+  "诊所ID" INTEGER PRIMARY KEY NOT NULL,
+  "地址" VARCHAR(200) NOT NULL CHECK(length("地址")<=200),
+  "主管姓名" VARCHAR(200) NOT NULL CHECK(length("主管姓名")<=200),
+  "电话" VARCHAR(200) NOT NULL CHECK(length("电话")<=200),
+  "邮箱" VARCHAR(200) NOT NULL CHECK(length("邮箱")<=200),
+  "面积" DECIMAL(18,2) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS "营业规则" (
+  "营业规则ID" INTEGER PRIMARY KEY NOT NULL,
+  "诊所ID" INTEGER NOT NULL REFERENCES "诊所"("诊所ID") ON DELETE RESTRICT,
+  "星期" INTEGER,
+  "营业开始" TIME,
+  "营业结束" TIME,
+  "例外日期" DATE,
+  "有效开始" DATE,
+  "有效结束" DATE,
+  "当前状态" VARCHAR(40) NOT NULL CHECK(length("当前状态")<=40),
+  CHECK("有效结束" IS NULL OR "有效开始" IS NULL OR "有效结束">"有效开始")
+);
+
+CREATE TABLE IF NOT EXISTS "运营策略" (
+  "运营策略ID" INTEGER PRIMARY KEY NOT NULL,
+  "预约额度" INTEGER NOT NULL CHECK("预约额度">=0),
+  "改约取消期限" INTEGER NOT NULL CHECK("改约取消期限">=0),
+  "通知重试限制" INTEGER NOT NULL CHECK("通知重试限制">=0),
+  "生效开始" DATE NOT NULL,
+  "生效结束" DATE,
+  CHECK("生效结束" IS NULL OR "生效开始" IS NULL OR "生效结束">"生效开始")
+);
+
+CREATE TABLE IF NOT EXISTS "班次" (
+  "班次ID" INTEGER PRIMARY KEY NOT NULL,
+  "诊所ID" INTEGER NOT NULL REFERENCES "诊所"("诊所ID") ON DELETE RESTRICT,
+  "医生ID" INTEGER NOT NULL REFERENCES "医生"("员工ID") ON DELETE RESTRICT,
+  "开始时间" TIMESTAMP NOT NULL,
+  "结束时间" TIMESTAMP NOT NULL,
+  "当前状态" VARCHAR(40) NOT NULL CHECK(length("当前状态")<=40),
+  CHECK("结束时间" IS NULL OR "开始时间" IS NULL OR "结束时间">"开始时间")
+);
+
+CREATE TABLE IF NOT EXISTS "预约" (
+  "预约ID" INTEGER PRIMARY KEY NOT NULL,
+  "患者ID" INTEGER NOT NULL REFERENCES "患者"("患者ID") ON DELETE RESTRICT,
+  "班次ID" INTEGER NOT NULL REFERENCES "班次"("班次ID") ON DELETE RESTRICT,
+  "运营策略ID" INTEGER NOT NULL REFERENCES "运营策略"("运营策略ID") ON DELETE RESTRICT,
+  "预约时间" TIMESTAMP NOT NULL,
+  "治疗意向" VARCHAR(200) CHECK(length("治疗意向")<=200),
+  "特殊需求" VARCHAR(200) CHECK(length("特殊需求")<=200),
+  "取消或未到诊说明" TEXT,
+  "已就诊" BOOLEAN NOT NULL,
+  "当前状态" VARCHAR(40) NOT NULL CHECK(length("当前状态")<=40),
+  "预计结束时间" TIMESTAMP NOT NULL,
+  "请求标识" VARCHAR(200) NOT NULL UNIQUE CHECK(length("请求标识")<=200),
+  CHECK("预计结束时间" IS NULL OR "预约时间" IS NULL OR "预计结束时间">"预约时间")
+);
+
+CREATE TABLE IF NOT EXISTS "就诊" (
+  "就诊ID" INTEGER PRIMARY KEY NOT NULL,
+  "预约ID" INTEGER NOT NULL UNIQUE REFERENCES "预约"("预约ID") ON DELETE RESTRICT,
+  "患者ID" INTEGER NOT NULL REFERENCES "患者"("患者ID") ON DELETE RESTRICT,
+  "医生ID" INTEGER NOT NULL REFERENCES "医生"("员工ID") ON DELETE RESTRICT,
+  "诊所ID" INTEGER NOT NULL REFERENCES "诊所"("诊所ID") ON DELETE RESTRICT,
+  "签到时间" TIMESTAMP,
+  "临床说明" TEXT,
+  "完成时间" TIMESTAMP,
+  "签署时间" TIMESTAMP,
+  "当前状态" VARCHAR(40) NOT NULL CHECK(length("当前状态")<=40)
+);
+
+CREATE TABLE IF NOT EXISTS "治疗" (
+  "治疗ID" INTEGER PRIMARY KEY NOT NULL,
+  "就诊ID" INTEGER NOT NULL REFERENCES "就诊"("就诊ID") ON DELETE RESTRICT,
+  "治疗项目ID" INTEGER NOT NULL REFERENCES "治疗项目"("治疗项目ID") ON DELETE RESTRICT,
+  "单位数量" DECIMAL(18,4) NOT NULL CHECK("单位数量">0),
+  "执行时单价" DECIMAL(18,4) NOT NULL CHECK("执行时单价">=0),
+  "实施时间" TIMESTAMP NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS "治疗项目" (
+  "治疗项目ID" INTEGER PRIMARY KEY NOT NULL,
+  "名称" VARCHAR(200) NOT NULL CHECK(length("名称")<=200),
+  "标准单位" VARCHAR(200) NOT NULL CHECK(length("标准单位")<=200)
+);
+
+CREATE TABLE IF NOT EXISTS "有效价格" (
+  "有效价格ID" INTEGER PRIMARY KEY NOT NULL,
+  "治疗项目ID" INTEGER NOT NULL REFERENCES "治疗项目"("治疗项目ID") ON DELETE RESTRICT,
+  "单位价格" DECIMAL(18,2) NOT NULL CHECK("单位价格">=0),
+  "生效开始" TIMESTAMP NOT NULL,
+  "生效结束" TIMESTAMP,
+  CHECK("生效结束" IS NULL OR "生效开始" IS NULL OR "生效结束">"生效开始")
+);
+
+CREATE TABLE IF NOT EXISTS "结算" (
+  "结算ID" INTEGER PRIMARY KEY NOT NULL,
+  "就诊ID" INTEGER NOT NULL UNIQUE REFERENCES "就诊"("就诊ID") ON DELETE RESTRICT,
+  "单号" VARCHAR(200) NOT NULL UNIQUE CHECK(length("单号")<=200),
+  "开具时间" TIMESTAMP NOT NULL,
+  "费用说明" TEXT,
+  "当前状态" VARCHAR(40) NOT NULL CHECK(length("当前状态")<=40)
+);
+
+CREATE TABLE IF NOT EXISTS "收款" (
+  "收款ID" INTEGER PRIMARY KEY NOT NULL,
+  "结算ID" INTEGER NOT NULL REFERENCES "结算"("结算ID") ON DELETE RESTRICT,
+  "金额" DECIMAL(18,2) NOT NULL CHECK("金额">0),
+  "方式" VARCHAR(200) NOT NULL CHECK(length("方式")<=200),
+  "实际发生时间" TIMESTAMP NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS "材料" (
+  "材料ID" INTEGER PRIMARY KEY NOT NULL,
+  "名称" VARCHAR(200) NOT NULL CHECK(length("名称")<=200),
+  "计量单位" VARCHAR(200) NOT NULL CHECK(length("计量单位")<=200),
+  "成本有效开始" DATE,
+  "成本有效结束" DATE,
+  "单位成本" DECIMAL(18,4) NOT NULL CHECK("单位成本">=0)
+);
+
+CREATE TABLE IF NOT EXISTS "材料耗用" (
+  "材料耗用ID" INTEGER PRIMARY KEY NOT NULL,
+  "治疗ID" INTEGER NOT NULL REFERENCES "治疗"("治疗ID") ON DELETE RESTRICT,
+  "材料ID" INTEGER NOT NULL REFERENCES "材料"("材料ID") ON DELETE RESTRICT,
+  "实际用量" DECIMAL(18,4) NOT NULL CHECK("实际用量">0),
+  "快照单位成本" DECIMAL(18,4) NOT NULL CHECK("快照单位成本">=0),
+  "发生时间" TIMESTAMP NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS "月度费用" (
+  "月度费用ID" INTEGER PRIMARY KEY NOT NULL,
+  "诊所ID" INTEGER NOT NULL REFERENCES "诊所"("诊所ID") ON DELETE RESTRICT,
+  "月份" CHAR(7) NOT NULL CHECK(length("月份")<=7),
+  "类别" VARCHAR(200) NOT NULL CHECK(length("类别")<=200),
+  "金额" DECIMAL(18,2) NOT NULL CHECK("金额">0),
+  "凭据来源" VARCHAR(200) CHECK(length("凭据来源")<=200)
+);
+
+CREATE TABLE IF NOT EXISTS "费用分摊" (
+  "费用分摊ID" INTEGER PRIMARY KEY NOT NULL,
+  "医生ID" INTEGER NOT NULL REFERENCES "医生"("员工ID") ON DELETE RESTRICT,
+  "季度绩效ID" INTEGER NOT NULL REFERENCES "季度绩效"("季度绩效ID") ON DELETE RESTRICT,
+  "月份" CHAR(7) NOT NULL CHECK(length("月份")<=7),
+  "参与人数" INTEGER NOT NULL CHECK("参与人数">0),
+  "每人份额" DECIMAL(18,2) NOT NULL,
+  "舍入差额" DECIMAL(18,2) NOT NULL,
+  "当前状态" VARCHAR(40) NOT NULL CHECK(length("当前状态")<=40)
+);
+
+CREATE TABLE IF NOT EXISTS "季度绩效" (
+  "季度绩效ID" INTEGER PRIMARY KEY NOT NULL,
+  "医生ID" INTEGER NOT NULL REFERENCES "医生"("员工ID") ON DELETE RESTRICT,
+  "季度" CHAR(7) NOT NULL CHECK(length("季度")<=7),
+  "收入" DECIMAL(18,2) NOT NULL,
+  "耗材成本" DECIMAL(18,4) NOT NULL,
+  "运营费用" DECIMAL(18,2) NOT NULL,
+  "发布版本" INTEGER NOT NULL,
+  "当前状态" VARCHAR(40) NOT NULL CHECK(length("当前状态")<=40),
+  UNIQUE(医生ID,季度,发布版本)
+);
+
+CREATE TABLE IF NOT EXISTS "更正" (
+  "更正ID" INTEGER PRIMARY KEY NOT NULL,
+  "就诊ID" INTEGER NOT NULL REFERENCES "就诊"("就诊ID") ON DELETE RESTRICT,
+  "追加内容" TEXT NOT NULL,
+  "原因" VARCHAR(200) NOT NULL CHECK(length("原因")<=200),
+  "签署时间" TIMESTAMP NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS "审计轨迹" (
+  "审计轨迹ID" INTEGER PRIMARY KEY NOT NULL,
+  "账号ID" INTEGER NOT NULL REFERENCES "账号"("账号ID") ON DELETE RESTRICT,
+  "操作时间" TIMESTAMP NOT NULL,
+  "操作类型" VARCHAR(200) NOT NULL CHECK(length("操作类型")<=200),
+  "对象摘要" TEXT NOT NULL,
+  "核验依据" TEXT
+);
+
+CREATE TABLE IF NOT EXISTS "冲销" (
+  "冲销ID" INTEGER PRIMARY KEY NOT NULL,
+  "结算ID" INTEGER NOT NULL REFERENCES "结算"("结算ID") ON DELETE RESTRICT,
+  "金额" DECIMAL(18,2) NOT NULL CHECK("金额">0),
+  "原因" VARCHAR(200) NOT NULL CHECK(length("原因")<=200),
+  "确认时间" TIMESTAMP NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS "退款" (
+  "退款ID" INTEGER PRIMARY KEY NOT NULL,
+  "收款ID" INTEGER NOT NULL REFERENCES "收款"("收款ID") ON DELETE RESTRICT,
+  "金额" DECIMAL(18,2) NOT NULL CHECK("金额">0),
+  "实际退款时间" TIMESTAMP,
+  "办理说明" TEXT,
+  "当前状态" VARCHAR(40) NOT NULL CHECK(length("当前状态")<=40)
+);
+
+CREATE TABLE IF NOT EXISTS "资料请求" (
+  "资料请求ID" INTEGER PRIMARY KEY NOT NULL,
+  "患者ID" INTEGER NOT NULL REFERENCES "患者"("患者ID") ON DELETE RESTRICT,
+  "类型" VARCHAR(200) NOT NULL CHECK(length("类型")<=200),
+  "请求范围" TEXT,
+  "申请时间" TIMESTAMP NOT NULL,
+  "处理说明" TEXT,
+  "当前状态" VARCHAR(40) NOT NULL CHECK(length("当前状态")<=40)
+);
+
+CREATE TABLE IF NOT EXISTS "故障补录" (
+  "故障补录ID" INTEGER PRIMARY KEY NOT NULL,
+  "就诊ID" INTEGER REFERENCES "就诊"("就诊ID") ON DELETE RESTRICT,
+  "故障开始" TIMESTAMP,
+  "故障结束" TIMESTAMP,
+  "实际发生时间" TIMESTAMP,
+  "补录时间" TIMESTAMP,
+  "凭据说明" TEXT,
+  "核对差异" TEXT,
+  "当前状态" VARCHAR(40) NOT NULL CHECK(length("当前状态")<=40)
+);
+
+CREATE TABLE IF NOT EXISTS "通知" (
+  "通知ID" INTEGER PRIMARY KEY NOT NULL,
+  "预约ID" INTEGER NOT NULL REFERENCES "预约"("预约ID") ON DELETE RESTRICT,
+  "内容摘要" TEXT,
+  "收件联系方式" VARCHAR(200) NOT NULL CHECK(length("收件联系方式")<=200),
+  "发送时间" TIMESTAMP,
+  "失败原因" VARCHAR(200) CHECK(length("失败原因")<=200),
+  "重试次数" INTEGER NOT NULL,
+  "当前状态" VARCHAR(40) NOT NULL CHECK(length("当前状态")<=40),
+  "下次重试时间" TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS "医生资格" (
+  "医生ID" INTEGER NOT NULL REFERENCES "医生"("员工ID") ON DELETE RESTRICT,
+  "资格ID" INTEGER NOT NULL REFERENCES "资格"("资格ID") ON DELETE RESTRICT,
+  "证书编号" VARCHAR(200) CHECK(length("证书编号")<=200),
+  "取得日期" DATE,
+  "到期日期" DATE,
+  PRIMARY KEY ("医生ID","资格ID")
+);
+
+CREATE TABLE IF NOT EXISTS "患者过敏" (
+  "患者ID" INTEGER NOT NULL REFERENCES "患者"("患者ID") ON DELETE RESTRICT,
+  "过敏症ID" INTEGER NOT NULL REFERENCES "过敏症"("过敏症ID") ON DELETE RESTRICT,
+  PRIMARY KEY ("患者ID","过敏症ID")
+);
+
+CREATE TABLE IF NOT EXISTS "账号角色" (
+  "账号ID" INTEGER NOT NULL REFERENCES "账号"("账号ID") ON DELETE RESTRICT,
+  "角色ID" INTEGER NOT NULL REFERENCES "角色"("角色ID") ON DELETE RESTRICT,
+  PRIMARY KEY ("账号ID","角色ID")
+);
+
+CREATE TABLE IF NOT EXISTS "分摊依据" (
+  "月度费用ID" INTEGER NOT NULL REFERENCES "月度费用"("月度费用ID") ON DELETE RESTRICT,
+  "费用分摊ID" INTEGER NOT NULL REFERENCES "费用分摊"("费用分摊ID") ON DELETE RESTRICT,
+  PRIMARY KEY ("月度费用ID","费用分摊ID")
+);
+
+CREATE TABLE IF NOT EXISTS _requests (account_id INTEGER NOT NULL, request_id TEXT NOT NULL, uc TEXT NOT NULL, fingerprint TEXT NOT NULL, result TEXT NOT NULL, PRIMARY KEY(account_id,request_id));
+
+CREATE TABLE IF NOT EXISTS _request_publications (
+  request_id INTEGER PRIMARY KEY REFERENCES "资料请求"("资料请求ID") ON DELETE RESTRICT,
+  payload TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS _meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+
+CREATE INDEX IF NOT EXISTS idx_shift_doctor ON 班次(医生ID,开始时间);
+
+CREATE INDEX IF NOT EXISTS idx_appointment_shift ON 预约(班次ID,当前状态,预约时间);
+
+CREATE INDEX IF NOT EXISTS idx_appointment_patient ON 预约(患者ID,预约时间);
+
+CREATE INDEX IF NOT EXISTS idx_visit_doctor ON 就诊(医生ID,完成时间);
+
+CREATE INDEX IF NOT EXISTS idx_audit_time ON 审计轨迹(操作时间);
+
+CREATE INDEX IF NOT EXISTS idx_cost_clinic ON 月度费用(诊所ID,月份);
+
+CREATE INDEX IF NOT EXISTS idx_appointment_end ON 预约(预计结束时间);
+CREATE INDEX IF NOT EXISTS idx_appointment_time ON 预约(预约时间);
+
+CREATE INDEX IF NOT EXISTS idx_treatment_visit ON 治疗(就诊ID);
+CREATE INDEX IF NOT EXISTS idx_bill_visit ON 结算(就诊ID);
+CREATE INDEX IF NOT EXISTS idx_receipt_bill ON 收款(结算ID);
+CREATE INDEX IF NOT EXISTS idx_reversal_bill ON 冲销(结算ID);
+CREATE INDEX IF NOT EXISTS idx_refund_receipt_state ON 退款(收款ID,当前状态);
+CREATE INDEX IF NOT EXISTS idx_material_treatment ON 材料耗用(治疗ID);

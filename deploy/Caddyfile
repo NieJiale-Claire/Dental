@@ -1,0 +1,9 @@
+{$DOMAIN:localhost} {
+    encode gzip zstd
+    reverse_proxy app:3210
+    header {
+        X-Content-Type-Options nosniff
+        Referrer-Policy same-origin
+        -Server
+    }
+}

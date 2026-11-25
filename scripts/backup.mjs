@@ -1,0 +1,10 @@
+import {DatabaseSync,backup} from 'node:sqlite';
+import {mkdirSync,existsSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {ROOT} from '../server/db.mjs';
+const source=process.env.DATABASE_PATH||resolve(ROOT,'data/adc.sqlite');
+if(!existsSync(source))throw new Error('数据库不存在，请先启动系统');
+const dest=resolve(ROOT,'data/backups');mkdirSync(dest,{recursive:true});
+const target=resolve(dest,'adc-'+new Date().toISOString().replace(/[:.]/g,'-')+'.sqlite');
+const db=new DatabaseSync(source,{readOnly:true});await backup(db,target);db.close();
+const check=new DatabaseSync(target,{readOnly:true});const result=check.prepare('PRAGMA integrity_check').get();check.close();console.log(JSON.stringify({backup:target,integrity:result}));

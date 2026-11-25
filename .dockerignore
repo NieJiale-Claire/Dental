@@ -1,0 +1,10 @@
+.git
+data
+node_modules
+.env
+*.zip
+docs/source
+docs/design/assets
+artifacts
+
+tools/installers/
