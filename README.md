@@ -6,7 +6,7 @@
 
 - 网页总入口 https://adcdentaldemo.com/
 - 医生端 /doctor/，前台端 /reception/，财务端 /finance/，门店主管端 /manager/，总部端 /headquarters/
-- 小程序源码位于 miniprogram，正式AppID为 wx39fe2d57e2b40a8a。新增治疗计划和账单版本为 0.1.20261126，云端部署及体验版切换状态按实际验收确认，体验者由管理员在微信公众平台授权。
+- 小程序源码位于 miniprogram，正式AppID为 wx39fe2d57e2b40a8a。新增治疗计划和账单版本为 0.1.20261126，云端已于2026年11月26日部署并通过接口检查，微信后台仍需将此版本选为体验版本，体验者由管理员在微信公众平台授权。
 
 ## 微信小程序体验入口
 
