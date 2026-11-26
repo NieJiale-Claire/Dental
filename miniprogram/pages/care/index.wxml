@@ -1,0 +1,33 @@
+<view class="page">
+ <view class="title">治疗计划与账单</view>
+ <view class="filter-bar"><view class="filter-chip {{tab==='plans'?'active':''}}" data-tab="plans" bindtap="switchTab">治疗计划</view><view class="filter-chip {{tab==='bills'?'active':''}}" data-tab="bills" bindtap="switchTab">我的账单</view></view>
+ <view class="empty" wx:if="{{loading}}">正在加载…</view>
+ <view class="card" wx:elif="{{error}}"><view>{{error}}</view><button class="button" bindtap="onShow">重试</button></view>
+ <block wx:elif="{{tab==='plans'}}">
+  <view class="empty" wx:if="{{!plans.length}}">医生发布治疗计划后，将在这里显示。</view>
+  <view class="card" wx:for="{{plans}}" wx:key="id">
+   <view class="row"><view class="section-title">{{item.title}}</view><text class="tag">{{item.confirmedAt?'已确认阅读':'待确认'}}</text></view>
+   <view class="subtitle">医生 {{item.doctor}} · 计划 #{{item.id}}</view><view class="subtitle">{{item.explanation}}</view>
+   <view class="summary-line" wx:for="{{item.items}}" wx:for-item="line" wx:key="itemId"><text>{{line.name}} · {{line.quantity}}{{line.unit}}</text><text>预估 ¥{{line.subtotal}}</text></view>
+   <view class="summary-line"><text>预估合计</text><text>¥{{item.total}}</text></view>
+   <view class="muted">最终费用以实际治疗与账单为准。</view>
+   <view class="subtitle" wx:if="{{item.confirmedAt}}">确认时间 {{item.confirmedAt}}</view>
+   <button class="button" wx:else data-id="{{item.id}}" bindtap="review">查看并确认</button>
+   <view class="hint" wx:if="{{confirmId===item.id}}">请核对以上项目、说明与预估费用。点击确认表示本人已阅读本计划。<button class="button" bindtap="confirm" loading="{{busy}}" disabled="{{busy}}">确认已阅读本计划</button><view class="link" bindtap="cancel">返回，暂不确认</view></view>
+  </view>
+ </block>
+ <block wx:else>
+  <view class="empty" wx:if="{{!bills.length}}">完成就诊并开单后，可在这里查看账单。</view>
+  <view class="card" wx:for="{{bills}}" wx:key="id">
+   <view class="row"><view class="section-title">{{item.number}}</view><text class="tag">{{item.remaining==='0.00'?'已结清':'待结清'}}</text></view>
+   <view class="subtitle">接诊医生 {{item.doctor}}</view>
+   <view class="summary-line" wx:for="{{item.items}}" wx:for-item="line" wx:key="index"><text>{{line.name}} · {{line.quantity}}{{line.unit}}<view class="muted">单价 ¥{{line.price}}</view></text><text>¥{{line.subtotal}}</text></view>
+   <view class="summary-line"><text>治疗合计</text><text>¥{{item.total}}</text></view>
+   <view class="summary-line"><text>冲销金额</text><text>¥{{item.reversed}}</text></view>
+   <view class="summary-line"><text>应收净额</text><text>¥{{item.net}}</text></view>
+   <view class="summary-line"><text>已收净额</text><text>¥{{item.paid}}</text></view>
+   <view class="summary-line"><text>已退款</text><text>¥{{item.refunded}}</text></view>
+   <view class="summary-line"><text>待收金额</text><text>¥{{item.remaining}}</text></view>
+  </view>
+ </block>
+</view>

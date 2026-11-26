@@ -1,7 +1,43 @@
 {
-  "pages":["pages/home/index","pages/booking/index","pages/appointments/index","pages/profile/index","pages/login/index","pages/register/index"],
-  "window":{"navigationBarTitleText":"安德鲁牙科","navigationBarBackgroundColor":"#f7f9f4","navigationBarTextStyle":"black","backgroundColor":"#f4f7f1"},
-  "tabBar":{"color":"#89958a","selectedColor":"#1b6555","backgroundColor":"#ffffff","borderStyle":"white","list":[{"pagePath":"pages/home/index","text":"首页"},{"pagePath":"pages/booking/index","text":"预约"},{"pagePath":"pages/appointments/index","text":"我的预约"},{"pagePath":"pages/profile/index","text":"我的"}]},
-  "style":"v2",
-  "sitemapLocation":"sitemap.json"
+  "pages": [
+    "pages/home/index",
+    "pages/booking/index",
+    "pages/appointments/index",
+    "pages/profile/index",
+    "pages/login/index",
+    "pages/register/index",
+    "pages/care/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "安德鲁牙科",
+    "navigationBarBackgroundColor": "#f7f9f4",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f4f7f1"
+  },
+  "tabBar": {
+    "color": "#89958a",
+    "selectedColor": "#1b6555",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/home/index",
+        "text": "首页"
+      },
+      {
+        "pagePath": "pages/booking/index",
+        "text": "预约"
+      },
+      {
+        "pagePath": "pages/appointments/index",
+        "text": "我的预约"
+      },
+      {
+        "pagePath": "pages/profile/index",
+        "text": "我的"
+      }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
 }

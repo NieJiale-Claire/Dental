@@ -368,3 +368,20 @@ CREATE INDEX IF NOT EXISTS idx_receipt_bill ON 收款(结算ID);
 CREATE INDEX IF NOT EXISTS idx_reversal_bill ON 冲销(结算ID);
 CREATE INDEX IF NOT EXISTS idx_refund_receipt_state ON 退款(收款ID,当前状态);
 CREATE INDEX IF NOT EXISTS idx_material_treatment ON 材料耗用(治疗ID);
+CREATE TABLE IF NOT EXISTS care_plans (
+ id INTEGER PRIMARY KEY,
+ visit_id INTEGER NOT NULL REFERENCES "就诊"("就诊ID") ON DELETE RESTRICT,
+ patient_id INTEGER NOT NULL REFERENCES "患者"("患者ID") ON DELETE RESTRICT,
+ doctor_id INTEGER NOT NULL REFERENCES "医生"("员工ID") ON DELETE RESTRICT,
+ title TEXT NOT NULL,
+ explanation TEXT NOT NULL,
+ items_json TEXT NOT NULL,
+ status TEXT NOT NULL CHECK(status IN ('draft','published')),
+ created_at TEXT NOT NULL,
+ published_at TEXT
+);
+CREATE TABLE IF NOT EXISTS care_confirmations (
+ plan_id INTEGER PRIMARY KEY REFERENCES care_plans(id) ON DELETE RESTRICT,
+ account_id INTEGER NOT NULL REFERENCES "账号"("账号ID") ON DELETE RESTRICT,
+ confirmed_at TEXT NOT NULL
+);

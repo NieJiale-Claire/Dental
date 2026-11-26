@@ -14,6 +14,7 @@ export async function renderCenter(id,host,ctx,params={}){
  host.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>open(b.dataset.action,selected));
  host.querySelectorAll('[data-operate]').forEach(button=>button.onclick=()=>{const [dataset,row]=button.dataset.operate.split(':').map(Number),ds=d.datasets[dataset],record=ds.rows[row];const candidates=id==='appointments'?['UC08','UC25','UC27',...ds.ucs]:ds.ucs;const target=candidates.find(uc=>actions.some(a=>a.id===uc)&&uc!=='UC04');if(target)open(target,record);else ctx.inspect(ds.title,details(record));});
  const filter=host.querySelector('#center-filter');if(filter)filter.onsubmit=e=>{e.preventDefault();renderCenter(id,host,ctx,Object.fromEntries(new FormData(filter)));};
+ if(id==='clinical'){const link=document.createElement('a');link.href='/treatment-plans.html';link.className='btn secondary';link.textContent='制定与发布治疗计划';host.prepend(link);}
  host.querySelectorAll('[data-record]').forEach(b=>b.onclick=()=>{const [a,i]=b.dataset.record.split(':').map(Number),r=d.datasets[a].rows[i],selection=id==='patients'?{patientId:r.患者ID}:id==='clinical'?{visitId:r.就诊ID}:id==='finance'?{billId:r.结算ID}:null;if(selection)renderCenter(id,host,ctx,{...params,...selection});else ctx.inspect(d.datasets[a].title,details(r));});
  }catch(e){host.innerHTML=`<div class="error">${esc(e.message)}</div>`;}
 }

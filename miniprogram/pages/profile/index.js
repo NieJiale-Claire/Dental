@@ -15,4 +15,4 @@ async openPublication(e){
     if(sequence===this.publicationSequence)this.setData({loadingPublication:false});
   }
 },
-async logout(){this.closePublication();try{await api.request('/api/auth/logout',{});}catch{}wx.removeStorageSync('adc_token');wx.switchTab({url:'/pages/home/index'});}});
+care(){wx.navigateTo({url:'/pages/care/index'});},async logout(){this.closePublication();try{await api.request('/api/auth/logout',{});}catch{}wx.removeStorageSync('adc_token');wx.switchTab({url:'/pages/home/index'});}});

@@ -16,8 +16,8 @@ test('source-driven HTTP workflows and security',async t=>{
  async function cmd(uc,p,role='headquarters',request=null){return call('/api/uc/'+uc,{...p,request_id:request||'test-request-'+(++seq)},role);}
  const ok=x=>{assert.equal(x.status,200,JSON.stringify(x.data));return x.data.result;};
  try{
- await t.test('36 business tables, 46 usecases and logins',async()=>{
-  assert.equal(app.store.one("SELECT COUNT(*) n FROM sqlite_master WHERE type='table' AND substr(name,1,1)!='_'").n,36);
+ await t.test('38 business tables, 46 core usecases and logins',async()=>{
+  assert.equal(app.store.one("SELECT COUNT(*) n FROM sqlite_master WHERE type='table' AND substr(name,1,1)!='_'").n,38);
   for(const role of ['headquarters','manager','reception','finance','doctor','doctor2','patient1','patient2']){const r=await call('/api/auth/login',{login:role,password:'Demo@12345',audience:role.startsWith('patient')?'patient':'staff'},role);assert.equal(r.status,200,JSON.stringify(r.data));sessions[role]=r.data.token;}
   assert.equal((await call('/api/spec')).data.totalUsecases,46);
  });

@@ -1,3 +1,4 @@
+import {CareService} from './care.mjs';
 import http from 'node:http';
 import {readFileSync,existsSync,statSync} from 'node:fs';
 import {resolve,extname,sep} from 'node:path';
@@ -13,6 +14,7 @@ export function canonical(value){if(Array.isArray(value))return '['+value.map(ca
 
 export function createApplication({databasePath,seedDemo=true}={}){
  const store=new Store(databasePath),service=new Service(store);if(seedDemo){seed(store);ensurePortalDemoAccounts(store);}
+ const care=new CareService(service);
  const challenges=new Map(),loginFailures=new Map();
  const send=(res,status,body,headers={})=>{const data=JSON.stringify(body);res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers});res.end(data);};
  const cookie=(token,clear=false,portal='')=>`adc_session${portal?'_'+getPortal(portal).id:''}=${clear?'':token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${clear?0:28800}${process.env.COOKIE_SECURE==='true'?'; Secure':''}`;
@@ -24,7 +26,7 @@ export function createApplication({databasePath,seedDemo=true}={}){
   try{
    if(req.method==='POST'&&req.headers.origin){const origin=new URL(req.headers.origin);requireThat(origin.host===req.headers.host,'拒绝跨站业务请求',403);}
    if(url.pathname==='/api/portals'&&req.method==='GET')return send(res,200,publicPortals(seedDemo));
-   if(url.pathname==='/api/health')return send(res,200,{status:'ok',database:'connected',businessTables:36,version:'0.3.20261124',revision:'practice-loading-20261125-r8',time:now()});
+   if(url.pathname==='/api/health')return send(res,200,{status:'ok',database:'connected',businessTables:38,coreUsecases:46,extensionUsecases:3,version:'0.3.20261124',revision:'practice-loading-20261125-r8',time:now()});
    if(url.pathname==='/api/auth/login'&&req.method==='POST'){
     const key=req.socket.remoteAddress,fail=loginFailures.get(key)||{count:0,until:Date.now()+60000};
     if(fail.until<Date.now()){fail.count=0;fail.until=Date.now()+60000;}
@@ -44,6 +46,12 @@ export function createApplication({databasePath,seedDemo=true}={}){
    }
    if(url.pathname.startsWith('/api/')){
     const user=identify(req);
+    if(url.pathname==='/api/care/plans'&&req.method==='GET')return send(res,200,{rows:care.plans(user)});
+    if(url.pathname==='/api/care/plans'&&req.method==='POST')return send(res,201,care.create(user,await readBody(req)));
+    if(url.pathname==='/api/care/bills'&&req.method==='GET')return send(res,200,{rows:care.bills(user)});
+    const careAction=url.pathname.match(/^\/api\/care\/plans\/([1-9][0-9]*)\/(publish|confirm)$/);
+    if(careAction&&req.method==='POST')return send(res,200,careAction[2]==='publish'?care.publish(user,Number(careAction[1])):care.confirm(user,Number(careAction[1])));
+
     const publicationMatch=url.pathname.match(/^\/api\/uc\/UC43\/results\/([1-9][0-9]*)$/);
     if(publicationMatch&&req.method==='GET')return send(res,200,service.publishedRequest(user,Number(publicationMatch[1])));
     if(url.pathname==='/api/auth/me')return send(res,200,user);
