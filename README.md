@@ -53,7 +53,7 @@ docker compose up -d --build
 
 ## 文档
 
-- [原始课程设计书Word](docs/source/design-20261030.docx)
+- [课程系统分析与设计说明书PDF](docs/source/安德鲁牙科系统分析与设计说明书.pdf)
 - [原始设计书Markdown](docs/design/系统分析与设计说明书.md)
 - [开发对应设计及交互附录](docs/design/设计说明书_开发对应版_20261103.md)
 - [用例实现对应表](docs/用例实现对应表.md)
